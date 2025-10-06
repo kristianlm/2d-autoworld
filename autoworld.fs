@@ -1,4 +1,4 @@
-#version 440
+#version 330
 out vec4 finalColor; // output fragment color
 
 uniform vec2 resolution; // screen size
@@ -18,17 +18,10 @@ vec3  mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec4  mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 float mod289(float x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 
-dvec2  mod289(dvec2  x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-dvec3  mod289(dvec3  x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-dvec4  mod289(dvec4  x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-double mod289(double x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-dvec3  permute(dvec3  x) { return mod289(((x*34.0)+1.0)*x); }
-dvec4  permute(dvec4  x) { return mod289(((x*34.0)+1.0)*x); }
-double permute(double x) { return mod289(((x*34.0)+1.0)*x); }
-
-vec3  permute(vec3 x) { return mod289(((x*34.0)+1.0)*x); }
-vec4  permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
+vec3  permute(vec3  x) { return mod289(((x*34.0)+1.0)*x); }
+vec4  permute(vec4  x) { return mod289(((x*34.0)+1.0)*x); }
 float permute(float x) { return mod289(((x*34.0)+1.0)*x); }
+
 vec4  taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
 float taylorInvSqrt(float r) { return 1.79284291400159 - 0.85373472095314 * r; }
 
@@ -37,7 +30,7 @@ float snoise(vec3 v) {
   const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
 
 // First corner
-  vec3 i  = floor(v + dot(v, C.yyy) );
+ vec3 i  = floor(v + dot(v, C.yyy) );
   vec3 x0 =   v - i + dot(i, C.xxx) ;
 
 // Other corners
@@ -109,26 +102,26 @@ float snoise(vec3 v) {
 // ==================== main ====================
 
 // screen => world coordinates
-dvec2 screen2world(vec2 fragCoord) {
+vec2 screen2world(vec2 fragCoord) {
   return ((fragCoord - resolution/2) * zoom) + offset;
 }
 
-double height0(dvec2 start, double z, int octave) {
+float height0(vec2 start, float z, int octave) {
   const float persistence = 1.5;
   const float lacunarity = 2.5;
-  double factor = (1/pow(persistence, octave));
+  float factor = (1/pow(persistence, octave));
   return factor * snoise(vec3(start * pow(lacunarity, octave), z));
 }
 
-double height(dvec2 start, double z) {
+float height(vec2 start, float z) {
   const float persistence = 0.71;
   const float lacunarity = 2.3;
   int octave_start = -20;
   int octave_end = 0;
-  double sum = 0;
-  double amplitude  = pow(persistence, octave_start);
-  double wavelength = pow(lacunarity,  octave_start);
-  double amplitude_max = 0;
+  float sum = 0;
+  float amplitude  = pow(persistence, octave_start);
+  float wavelength = pow(lacunarity,  octave_start);
+  float amplitude_max = 0;
   for(int octave = octave_start ; octave < octave_end; octave++) {
     sum += amplitude * snoise(vec3(start * wavelength, z + octave/*or another hash*/));
     amplitude_max += amplitude;
@@ -138,20 +131,22 @@ double height(dvec2 start, double z) {
   return sum / amplitude_max;
 }
 
-bool box(double h) {
+bool box(float h) {
   return h > 0;
 }
 
 void main() {
-  dvec2 p = screen2world(gl_FragCoord.xy);
+  vec2 p = screen2world(gl_FragCoord.xy);
   p -= mod(p, 1);
-  double h = height(p, z);
+  float h = height(p, z);
   const vec3 ground = vec3(0.1);
   const vec3 frozen = vec3(0.2);
   const vec3 free   = vec3(0.3);
   vec3 color = box(h) ? free : ground;
-  //double b = box(height(p - mod(p, 1), z)) ? .3 : 0.0;
+  //float b = box(height(p - mod(p, 1), z)) ? .3 : 0.0;
   //vec3 color = vec3((-h), (h), b);
+
+  if(false) {
   /**/ if(box(h)
           && box(height(p + vec2( 1, 0), z))
           && box(height(p + vec2( 0, 1), z))
@@ -168,7 +163,7 @@ void main() {
           && box(height(p + vec2(-1, 0), z))
           && box(height(p + vec2( 0, 1), z))
           && box(height(p + vec2(-1, 1), z))) color = frozen;
-  
+  }
   if(zoom < 0.2 && floor(screen2world(gl_FragCoord.xy + 0.5))
      /**/        != floor(screen2world(gl_FragCoord.xy - 0.5)))
     color *= 0.6;
