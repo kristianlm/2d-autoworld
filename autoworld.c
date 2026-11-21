@@ -11,24 +11,24 @@ const float POINTS_OF_INTEREST[6] = {
 
 int main(void) {
   SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-  InitWindow(900, 600, "raylib [shaders] example - julia sets [floating]");
+  InitWindow(1600, 1024, "raylib [shaders] example - julia sets [floating]");
 
   int idle = 0;
 
-  char shaderPath[] = "autoworld.fs";
+  char shaderPath[] = "opensimplex.fs";
   Shader shader = LoadShader(0, shaderPath);
 
   float z = POINTS_OF_INTEREST[0];
 
-  float offsetStart[2] = {794, -1962};
+  float offsetStart[2] = {0,0};
   float offset[2] = {offsetStart[0], offsetStart[1]};
-  float zoomStart = 0.125;
+  float zoomStart = 1;
   float zoom = zoomStart;
   float brightness = 1.0f;
 
   Vector2 offsetSpeed = { 0.0f, 0.0f };
 
-  SetTargetFPS(15);               // Set our game to run at 60 frames-per-second
+  SetTargetFPS(60);               // Set our game to run at 60 frames-per-second
 
   struct stat shaderPathStat = {0};
   stat(shaderPath, &shaderPathStat);
@@ -61,15 +61,16 @@ int main(void) {
       dirty = 1;
     }
     if(0) ;
-    else if (IsKeyPressed(KEY_ONE))   z = POINTS_OF_INTEREST[0];
-    else if (IsKeyPressed(KEY_TWO))   z = POINTS_OF_INTEREST[1];
-    else if (IsKeyPressed(KEY_THREE)) z = POINTS_OF_INTEREST[2];
-    else if (IsKeyPressed(KEY_FOUR))  z = POINTS_OF_INTEREST[3];
-    else if (IsKeyPressed(KEY_FIVE))  z = POINTS_OF_INTEREST[4];
-    else if (IsKeyPressed(KEY_SIX))   z = POINTS_OF_INTEREST[5];
+    else if (IsKeyPressed(KEY_ONE))   dirty = 1, zoom = 1;
+    else if (IsKeyPressed(KEY_TWO))   dirty = 1, z = POINTS_OF_INTEREST[1];
+    else if (IsKeyPressed(KEY_THREE)) dirty = 1, z = POINTS_OF_INTEREST[2];
+    else if (IsKeyPressed(KEY_FOUR))  dirty = 1, z = POINTS_OF_INTEREST[3];
+    else if (IsKeyPressed(KEY_FIVE))  dirty = 1, z = POINTS_OF_INTEREST[4];
+    else if (IsKeyPressed(KEY_SIX))   dirty = 1, z = POINTS_OF_INTEREST[5];
 
     if(GetMouseWheelMove() != 0) {
-      zoom += -GetMouseWheelMove() * zoom*0.3f;
+      if(GetMouseWheelMove() < 0) zoom *= 2;
+      else zoom /= 2;
       dirty = 1;
     }
     if(IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
@@ -125,17 +126,16 @@ int main(void) {
 
     BeginDrawing();
     if(dirty || !idle) {
-    /**/BeginShaderMode(shader);
-    /*  */DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), PURPLE);
-    /**/EndShaderMode();
-
+      BeginShaderMode(shader); {
+	DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), PURPLE);
+      }
+      EndShaderMode();
     }
-    Color color_text = (Color){0,125,255,100}; int size=20; int ty = 10;
+    Color color_text = (Color){255,125,255,200}; int size=20; int ty = 10;
     DrawText(TextFormat("fps %d %s %.0f", GetFPS(), idle ? "[idle]" : "", time), 10, ty, size, color_text); ty+=size;
-    DrawText(TextFormat("offset [%.4f,%.4f]",
+    DrawText(TextFormat("offset [%.1f,%.1f]",
                             offset[0], offset[1]), 10, ty, size, color_text); ty+=size;
-    //DrawText(TextFormat("z %.6f", z), 10, ty, size, color_text); ty+=size;
-    DrawText(TextFormat("z %.4f zoom %.6f %.0fx%.0f", z, zoom, zoom*GetScreenWidth(), zoom*GetScreenHeight()), 10, ty, size, color_text); ty+=size;
+    DrawText(TextFormat("z %.4f zoom %.0f %.0fx%.0f", z, zoom, zoom*GetScreenWidth(), zoom*GetScreenHeight()), 10, ty, size, color_text); ty+=size;
     EndDrawing();
 
     frame++;
